@@ -28,13 +28,14 @@ button.on{background:#159947;color:#fff}
 .arrow{pointer-events:none}.arrow svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 .zone{font-size:12px;font-weight:bold;color:#333;text-shadow:0 0 3px #fff}
 .chip{font-size:13px;padding:6px 8px}
+@keyframes demoPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
 </style></head><body>
 <div id="map"></div>
 <div id="panel">
 <b>Граница: очередь</b><br>
 <button id="bM" class="on" onclick="showCp('mamonovo')">Мамоново-2</button>
 <button id="bB" onclick="showCp('bagrat')">Багратионовск</button>
-<button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#159947;vertical-align:-1px;margin-right:4px"></span>Демо</button>
+<button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;vertical-align:-1px;margin-right:4px"></span>Демо</button>
 <div id="info"></div><div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
 </div>
 <script>
@@ -74,7 +75,8 @@ function draw(){
  var cp=CPS[current],st=states[stateIdx];
  var worst=st.zones.includes('r')?'#e53935':(st.zones.includes('y')?'#f2a900':'#159947');
  var dd=document.getElementById('demoDot');if(dd)dd.style.background=worst;
- var bd=document.getElementById('bDemo');if(bd){bd.style.borderColor=worst;bd.title=st.name;}
+ var bd=document.getElementById('bDemo');if(bd){bd.style.background=worst;bd.style.borderColor=worst;bd.style.color='#fff';bd.title=st.name;
+ bd.style.animation=worst==='#e53935'?'demoPulse 1.2s ease-in-out infinite':(worst==='#f2a900'?'demoPulse 2.4s ease-in-out infinite':'none');}
  document.getElementById('info').textContent=cp.name+'. '+st.label;
  // zones labels
  var labels=[['Польская таможня',pointAt(cp.axis,0.46)],['Нейтральная полоса',cp.center],['Российская таможня',pointAt(cp.axis,0.64)]];
