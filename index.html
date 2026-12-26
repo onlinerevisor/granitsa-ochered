@@ -6,21 +6,14 @@
 var SB_KEY='sb_publishable_UNoryS4MYEa4tEtL7bH76Q_9gS8RKp9';
 function median(a){if(!a.length)return null;a.sort(function(x,y){return x-y});return a[Math.floor(a.length/2)];}
 function fmtMin(sec){if(sec===null||sec===undefined)return 'нет данных';var m=Math.round(sec/60);return m<60?m+' мин':Math.floor(m/60)+' ч '+(m%60)+' мин';}
-function loadSummary(){
+function summaryError(){var el=document.getElementById('summary');if(el)el.innerHTML='📊 Сервер сводки недоступен.';}
+function renderSummary(rows){
  var since=new Date(Date.now()-3*3600*1000).toISOString();
- fetch(SB_URL+'/rest/v1/reports?select=*&crossing=eq.'+current+'&created_at=gte.'+since,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
- .then(function(r){return r.json()}).then(function(rows){
-  var el=document.getElementById('summary');if(!el)return;
-  if(!rows.length){el.innerHTML='📊 Отчётов водителей за 3 часа пока нет.';return;}
-  var html='📊 <b>По отчётам водителей за 3 часа</b><br>';
-  [['pl-ru','Польша → Россия'],['ru-pl','Россия → Польша']].forEach(function(d){
-   var rr=rows.filter(function(x){return x.direction===d[0]});
-   if(!rr.length){html+=d[1]+': нет данных<br>';return;}
-   var total=median(rr.map(function(x){return (x.approach||0)+(x.pl||0)+(x.neutral||0)+(x.ru||0)+(x.exit_zone||0)}));
-   html+=d[1]+': <b>'+fmtMin(total)+'</b> ('+rr.length+' отч.)<br>';
-  });
-  el.innerHTML=html;
- }).catch(function(){var el=document.getElementById('summary');if(el)el.innerHTML='📊 Сервер сводки недоступен.';});
+ var xhr=new XMLHttpRequest();
+ xhr.open('GET',SB_URL+'/rest/v1/reports?select=*&crossing=eq.'+current+'&created_at=gte.'+since,true);
+ xhr.setRequestHeader('apikey',SB_KEY);xhr.setRequestHeader('Authorization','Bearer '+SB_KEY);
+ xhr.onload=function(){try{var rows=JSON.parse(xhr.responseText);renderSummary(rows);}catch(e){summaryError();}};
+ xhr.onerror=summaryError;xhr.send();
 }
 loadSummary();setInterval(loadSummary,300000);
 </script>
@@ -42,7 +35,7 @@ button.on{background:#159947;color:#fff}
 <button id="bM" class="on" onclick="showCp('mamonovo')">Мамоново-2</button>
 <button id="bB" onclick="showCp('bagrat')">Багратионовск</button>
 <button onclick="cycleState()">Демо: <span id="stateName">свободно</span></button>
-<div id="info"></div><div id="summary" style="font-size:13px;margin-top:6px"></div>
+<div id="info"></div><div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
 </div>
 <script>
 var map=L.map('map').setView([54.422167,20.069],14);
