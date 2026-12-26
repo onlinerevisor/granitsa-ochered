@@ -111,7 +111,12 @@ function showCp(id){current=id;if(window.loadSummary)loadSummary();
  document.getElementById('bM').className=id=='mamonovo'?'on':'';
  document.getElementById('bB').className=id=='bagrat'?'on':'';
  draw();}
-function cycleState(){demoActive=true;stateIdx=(stateIdx+1)%states.length;draw();}
+function cycleState(){
+ if(!demoActive){demoActive=true;stateIdx=0;}
+ else if(stateIdx>=states.length-1){demoActive=false;stateIdx=0;}
+ else stateIdx++;
+ draw();
+}
 function pointAt(pts,t){
  var segs=[],total=0;
  for(var i=0;i<pts.length-1;i++){var dx=(pts[i+1][1]-pts[i][1])*0.58,dy=pts[i+1][0]-pts[i][0];var len=Math.hypot(dx,dy);segs.push(len);total+=len;}
