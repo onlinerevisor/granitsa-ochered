@@ -34,7 +34,7 @@ button.on{background:#159947;color:#fff}
 <b>Граница: очередь</b><br>
 <button id="bM" class="on" onclick="showCp('mamonovo')">Мамоново-2</button>
 <button id="bB" onclick="showCp('bagrat')">Багратионовск</button>
-<button onclick="cycleState()">Демо: <span id="stateName">свободно</span></button>
+<button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#159947;vertical-align:-1px;margin-right:4px"></span>Демо</button>
 <div id="info"></div><div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
 </div>
 <script>
@@ -72,7 +72,9 @@ function clearLayers(){layers.forEach(l=>map.removeLayer(l));layers=[];arrows=[]
 function draw(){
  clearLayers();
  var cp=CPS[current],st=states[stateIdx];
- document.getElementById('stateName').textContent=st.name;
+ var worst=st.zones.includes('r')?'#e53935':(st.zones.includes('y')?'#f2a900':'#159947');
+ var dd=document.getElementById('demoDot');if(dd)dd.style.background=worst;
+ var bd=document.getElementById('bDemo');if(bd){bd.style.borderColor=worst;bd.title=st.name;}
  document.getElementById('info').textContent=cp.name+'. '+st.label;
  // zones labels
  var labels=[['Польская таможня',pointAt(cp.axis,0.46)],['Нейтральная полоса',cp.center],['Российская таможня',pointAt(cp.axis,0.64)]];
