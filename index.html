@@ -35,7 +35,7 @@ button.on{background:#159947;color:#fff}
 <b>Граница: очередь</b><br>
 <button id="bM" class="on" onclick="showCp('mamonovo')">Мамоново-2</button>
 <button id="bB" onclick="showCp('bagrat')">Багратионовск</button>
-<button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;vertical-align:-1px;margin-right:4px"></span>Демо</button>
+<button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid #159947;box-sizing:border-box;vertical-align:-1px;margin-right:4px"></span>Демо</button>
 <div id="info"></div><div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
 </div>
 <script>
@@ -57,7 +57,7 @@ var states=[
  {name:'полностью жёлтый',zones:['y','y','y','y','y'],label:'Медленное движение везде.'},
  {name:'полностью красный',zones:['r','r','r','r','r'],label:'Стоят везде: пульсация без движения стрелок.'}
 ];
-var stateIdx=0,current='mamonovo',layers=[],arrows=[];
+var stateIdx=0,demoActive=false,current='mamonovo',layers=[],arrows=[];
 function offsetLine(pts,side,widenMax,widenRu,rev){return pts.map(function(p,i){
  var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
  var dx=(b[1]-a[1])*0.58,dy=b[0]-a[0],len=Math.hypot(dx,dy)||1;
@@ -75,7 +75,8 @@ function draw(){
  var cp=CPS[current],st=states[stateIdx];
  var worst=st.zones.includes('r')?'#e53935':(st.zones.includes('y')?'#f2a900':'#159947');
  var dd=document.getElementById('demoDot');if(dd)dd.style.background=worst;
- var bd=document.getElementById('bDemo');if(bd){bd.style.background=worst;bd.style.borderColor=worst;bd.style.color='#fff';bd.title=st.name;
+ var bd=document.getElementById('bDemo');if(bd&&!demoActive){bd.style.background='transparent';bd.style.borderColor='#159947';bd.style.color='#000';bd.style.animation='none';}
+ else if(bd){bd.style.background=worst;bd.style.borderColor=worst;bd.style.color='#fff';bd.title=st.name;
  bd.style.animation=worst==='#e53935'?'demoPulse 1.2s ease-in-out infinite':(worst==='#f2a900'?'demoPulse 2.4s ease-in-out infinite':'none');}
  document.getElementById('info').textContent=cp.name+'. '+st.label;
  // zones labels
@@ -110,7 +111,7 @@ function showCp(id){current=id;if(window.loadSummary)loadSummary();
  document.getElementById('bM').className=id=='mamonovo'?'on':'';
  document.getElementById('bB').className=id=='bagrat'?'on':'';
  draw();}
-function cycleState(){stateIdx=(stateIdx+1)%states.length;draw();}
+function cycleState(){demoActive=true;stateIdx=(stateIdx+1)%states.length;draw();}
 function pointAt(pts,t){
  var segs=[],total=0;
  for(var i=0;i<pts.length-1;i++){var dx=(pts[i+1][1]-pts[i][1])*0.58,dy=pts[i+1][0]-pts[i][0];var len=Math.hypot(dx,dy);segs.push(len);total+=len;}
