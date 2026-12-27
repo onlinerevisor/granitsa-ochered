@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
+<title>Граница: очередь</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Граница">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://telegram.org/js/telegram-web-app.js">var SB_URL='https://lbzqmbxuithcuqitdley.supabase.co';
@@ -36,7 +39,12 @@ button.on{background:#159947;color:#fff}
 <button id="bM" class="on" onclick="showCp('mamonovo')">Мамоново-2</button>
 <button id="bB" onclick="showCp('bagrat')">Багратионовск</button>
 <button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid #159947;box-sizing:border-box;vertical-align:-1px;margin-right:4px"></span>Демо</button>
-<div id="info"></div><div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
+<div id="info"></div>
+<div style="display:flex;gap:6px;margin-top:4px">
+<button id="bTrack" style="flex:1" onclick="toggleTrack()">📍 Я прохожу границу</button>
+</div>
+<div id="trackInfo" style="font-size:13px;margin-top:4px"></div>
+<div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
 </div>
 <script>
 var map=L.map('map').setView([54.422167,20.069],14);
@@ -151,4 +159,72 @@ map.on('locationfound',function(e){
  if(me)me.setLatLng(e.latlng);else me=L.circleMarker(e.latlng,{radius:9,color:'#1565c0',fillColor:'#42a5f5',fillOpacity:1}).addTo(map);
 });
 </script><script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}</script>
+
+<script>
+// Участие с iPhone и любого браузера: геолокация, зоны по расстоянию до КПП, отчёт на сервер
+var trackWatch=null,trackStart=null,trackZone=null,trackZoneStart=null,trackZones={},trackDir=null,trackLastSign=null;
+var CENTERS={mamonovo:[54.422144,20.069031],bagrat:[54.370341,20.661831]};
+function distM(a,b){var R=6371000,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
+ var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+ return 2*R*Math.asin(Math.sqrt(x));}
+function signedDist(pos){
+ // знак: + польская сторона (запад/юго-запад), - российская; ось приближённо запад-восток
+ var c=CENTERS[current];
+ var east=(pos[1]-c[1])*111320*Math.cos(c[0]*Math.PI/180);
+ var north=(pos[0]-c[0])*110540;
+ return current==='mamonovo' ? -(east*0.85+north*0.53) : -(east*0.55-north*0.84);
+}
+function zoneOf(sd,dir){
+ var a=Math.abs(sd);
+ if(dir==='pl-ru'){ if(sd>800)return 'approach'; if(sd>150)return 'pl'; if(sd>-150)return 'neutral'; if(sd>-800)return 'ru'; return 'exit_zone'; }
+ else { if(sd<-800)return 'approach'; if(sd<-150)return 'ru'; if(sd<150)return 'neutral'; if(sd<800)return 'pl'; return 'exit_zone'; }
+}
+var ZONE_NAMES={approach:'подъезд',pl:'польская таможня',neutral:'нейтральная полоса',ru:'российская таможня',exit_zone:'выезд'};
+function trackMsg(t){var el=document.getElementById('trackInfo');if(el)el.innerHTML=t;}
+function toggleTrack(){
+ if(trackWatch!==null){stopTrack(false);return;}
+ if(!navigator.geolocation){trackMsg('Геолокация недоступна в этом браузере.');return;}
+ trackStart=Date.now();trackZones={};trackZone=null;trackDir=null;trackLastSign=null;
+ document.getElementById('bTrack').textContent='⏹ Остановить отслеживание';
+ trackMsg('📍 Определяю положение… Разреши доступ к геолокации. Держи страницу открытой.');
+ trackWatch=navigator.geolocation.watchPosition(onPos,function(e){trackMsg('Геолокация недоступна: '+e.message);stopTrack(false);},
+  {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function onPos(p){
+ var pos=[p.coords.latitude,p.coords.longitude];
+ var c=CENTERS[current],d=distM(pos,c),sd=signedDist(pos);
+ if(!trackDir&&trackLastSign!==null&&Math.abs(sd-trackLastSign)>30)
+   trackDir=(sd<trackLastSign)?'pl-ru':'ru-pl';
+ if(trackLastSign===null||Math.abs(sd)>200)trackLastSign=sd;
+ var dir=trackDir||(sd>0?'pl-ru':'ru-pl');
+ var z=zoneOf(sd,dir),now=Date.now();
+ if(z!==trackZone){
+  if(trackZone)trackZones[trackZone]=(trackZones[trackZone]||0)+Math.round((now-trackZoneStart)/1000);
+  trackZone=z;trackZoneStart=now;
+  if(z==='exit_zone'&&trackZones.neutral!==undefined){sendReport(dir);return;}
+ }
+ var mins=Math.round((now-trackStart)/60000);
+ trackMsg('📍 '+(dir==='pl-ru'?'Польша → Россия':'Россия → Польша')+', зона: <b>'+ZONE_NAMES[z]+'</b>, до КПП '+Math.round(d)+' м, в пути '+mins+' мин. Страницу не закрывай.');
+}
+function sendReport(dir){
+ var now=Date.now();
+ if(trackZone)trackZones[trackZone]=(trackZones[trackZone]||0)+Math.round((now-trackZoneStart)/1000);
+ var body={crossing:current,direction:dir,approach:trackZones.approach||null,pl:trackZones.pl||null,
+  neutral:trackZones.neutral||null,ru:trackZones.ru||null,exit_zone:trackZones.exit_zone||null};
+ var xhr=new XMLHttpRequest();
+ xhr.open('POST',SB_URL+'/rest/v1/reports',true);
+ xhr.setRequestHeader('apikey',SB_KEY);xhr.setRequestHeader('Authorization','Bearer '+SB_KEY);
+ xhr.setRequestHeader('Content-Type','application/json');
+ xhr.onload=function(){trackMsg('✅ Отчёт отправлен анонимно. Спасибо, ты помог другим водителям!');loadSummary();};
+ xhr.onerror=function(){trackMsg('Не удалось отправить отчёт, нет связи.');};
+ xhr.send(JSON.stringify(body));
+ stopTrack(true);
+}
+function stopTrack(done){
+ if(trackWatch!==null)navigator.geolocation.clearWatch(trackWatch);
+ trackWatch=null;
+ var b=document.getElementById('bTrack');if(b)b.textContent='📍 Я прохожу границу';
+ if(!done)trackMsg('');
+}
+</script>
 </body></html>
