@@ -227,4 +227,52 @@ function stopTrack(done){
  if(!done)trackMsg('');
 }
 </script>
+
+<script>
+// Периодические отчёты присутствия каждые 15 минут и раскраска зон по ним
+var presenceTimer=null;
+function sendPresence(){
+ if(trackWatch===null||!trackZone)return;
+ var dir=trackDir||'pl-ru';
+ var mins=Math.round((Date.now()-trackZoneStart)/60000);
+ var body={crossing:current,direction:dir,zone:trackZone,minutes_in_zone:mins};
+ var xhr=new XMLHttpRequest();
+ xhr.open('POST',SB_URL+'/rest/v1/presence',true);
+ xhr.setRequestHeader('apikey',SB_KEY);xhr.setRequestHeader('Authorization','Bearer '+SB_KEY);
+ xhr.setRequestHeader('Content-Type','application/json');
+ xhr.send(JSON.stringify(body));
+}
+var _toggleTrack=toggleTrack;
+toggleTrack=function(){
+ var was=trackWatch!==null;
+ _toggleTrack();
+ if(!was&&trackWatch!==null){
+   sendPresence();
+   presenceTimer=setInterval(sendPresence,15*60*1000);
+ } else if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
+};
+function loadPresence(){
+ var since=new Date(Date.now()-20*60*1000).toISOString();
+ var xhr=new XMLHttpRequest();
+ xhr.open('GET',SB_URL+'/rest/v1/presence?select=*&crossing=eq.'+current+'&created_at=gte.'+since,true);
+ xhr.setRequestHeader('apikey',SB_KEY);xhr.setRequestHeader('Authorization','Bearer '+SB_KEY);
+ xhr.onload=function(){
+  try{
+   var rows=JSON.parse(xhr.responseText);
+   if(!rows.length||demoActive)return;
+   var zones=['g','g','g','g','g'];
+   var idx={approach:0,pl:1,neutral:2,ru:3,exit_zone:4};
+   rows.forEach(function(r){
+     var i=idx[r.zone];if(i===undefined)return;
+     var c=r.minutes_in_zone>120?'r':(r.minutes_in_zone>60?'y':'g');
+     if(c==='r'||(c==='y'&&zones[i]==='g'))zones[i]=c;
+   });
+   states[0]={name:'по отчётам водителей',zones:zones,label:'Зоны по живым отчётам: жёлтая — водитель в зоне больше часа, красная — больше двух часов.'};
+   if(!demoActive){stateIdx=0;draw();}
+  }catch(e){}
+ };
+ xhr.send();
+}
+loadPresence();setInterval(loadPresence,300000);
+</script>
 </body></html>
