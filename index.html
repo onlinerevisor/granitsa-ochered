@@ -49,11 +49,12 @@ button.on{background:#159947;color:#fff}
 <button id="bB" onclick="showCp('bagrat')">Багратионовск</button>
 <button id="bDemo" style="font-size:13px" onclick="cycleState()"><span id="demoDot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:transparent;border:2px solid #159947;box-sizing:border-box;vertical-align:-1px;margin-right:4px"></span>Демо</button>
 <div id="info"></div>
+<div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
 <div style="display:flex;gap:6px;margin-top:4px">
 <button id="bTrack" style="flex:1" onclick="toggleTrack()">📍 Я прохожу границу</button>
 </div>
 <div id="trackInfo" style="font-size:13px;margin-top:4px"></div>
-<div id="summary" style="font-size:13px;margin-top:6px">📊 Загрузка сводки с сервера…</div>
+
 </div>
 <script>
 var map=L.map('map').setView([54.422167,20.069],14);
